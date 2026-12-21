@@ -404,8 +404,9 @@ button:focus-visible,a:focus-visible { outline:2px solid #fff5e8; outline-offset
 .release-stage.is-neck { cursor:zoom-in; }
 .release-stage.is-zoomed { cursor:pointer; }
 .release-stage canvas { display:block; width:100%; height:100%; }
-.release-hint { position:absolute; left:50%; bottom:28px; transform:translateX(-50%); margin:0; padding:11px 17px; border-radius:30px; font:500 13px/1.2 'Manrope',sans-serif; color:#fff5e8d9; background:#0a070899; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); white-space:nowrap; pointer-events:none; }
-.release-zoom-out { position:absolute; right:22px; top:20px; z-index:10; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 17px; border-radius:40px; font:500 13px/1 'Manrope',sans-serif; color:#fff5e8; cursor:pointer; }
+.release-hint { position:absolute; left:50%; bottom:20px; transform:translateX(-50%); margin:0; padding:10px 18px; border-radius:30px; font:500 13px/1.2 'Manrope',sans-serif; color:#fff5e8d9; background:#0a070899; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); white-space:nowrap; pointer-events:none; transition:opacity .35s ease; }
+.release-zoom-out { position:absolute; right:22px; top:20px; z-index:10; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 17px; border-radius:40px; font:500 13px/1 'Manrope',sans-serif; color:#fff5e8; cursor:pointer; opacity:0; visibility:hidden; transform:translateY(-6px); pointer-events:none; transition:opacity .4s ease,transform .4s cubic-bezier(.22,1,.36,1),visibility 0s .4s,background .2s ease; }
+.release-zoom-out.is-shown { opacity:1; visibility:visible; transform:none; pointer-events:auto; transition:opacity .4s ease,transform .4s cubic-bezier(.22,1,.36,1),visibility 0s,background .2s ease; }
 @media(max-width:700px) {
   .release-hint { bottom:66px; white-space:normal; text-align:center; width:max-content; max-width:80vw; }
 }
@@ -432,7 +433,8 @@ button:focus-visible,a:focus-visible { outline:2px solid #fff5e8; outline-offset
 /* Peel hint: a see-through glass pane of its own, above the nav, never clickable. */
 @media(max-width:1100px) { .release-hint { bottom:82px; } }
 /* Release page: six glass keycaps, one per string (Q thickest … Y thinnest). */
-.string-keys { position:absolute; left:50%; bottom:84px; z-index:10; display:flex; gap:6px; transform:translateX(-50%); }
+.string-keys { position:absolute; left:50%; bottom:72px; z-index:10; display:flex; gap:6px; transform:translate(-50%,12px); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .4s ease,transform .45s cubic-bezier(.22,1,.36,1),visibility 0s .4s; }
+.string-keys.is-shown { transform:translate(-50%,0); opacity:1; visibility:visible; pointer-events:auto; transition:opacity .45s ease .15s,transform .5s cubic-bezier(.22,1,.36,1) .15s,visibility 0s; }
 .string-keys button { position:relative; display:grid; place-items:center; width:46px; height:46px; border-radius:12px; color:#fff5e8; cursor:pointer; font:600 14px/1 'Manrope',sans-serif; border:1px solid oklch(1 0 0 / .18); background:oklch(.16 .012 25 / .5); box-shadow:inset 0 1px 0 oklch(1 0 0 / .22),0 10px 24px -14px #000c; backdrop-filter:blur(10px) saturate(150%); -webkit-backdrop-filter:blur(10px) saturate(150%); touch-action:manipulation; -webkit-user-select:none; user-select:none; transition:transform .12s ease,background .2s ease,box-shadow .2s ease; }
 .string-keys button span { transform:translateY(-4px); }
 .string-keys button i { position:absolute; left:22%; right:22%; bottom:9px; border-radius:2px; background:linear-gradient(90deg,#b9a57a,#f1e6c8,#b9a57a); opacity:.85; }
@@ -492,9 +494,10 @@ button:focus-visible,a:focus-visible { outline:2px solid #fff5e8; outline-offset
 .peel-scene:focus-visible { outline:2px solid #fff5e8; outline-offset:-4px; }
 .final-field .about-panel { left:0; right:0; top:auto; bottom:8.2%; width:fit-content; margin-inline:auto; min-height:0; padding:0; display:flex; justify-content:center; align-items:center; background:none!important; border:0!important; border-radius:9999px; box-shadow:none!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; pointer-events:none; }
 .final-field .about-panel::before { display:none!important; }
-.final-field .about-panel .learn-button { pointer-events:auto; width:auto; min-width:clamp(264px,23vw,376px); min-height:clamp(50px,6.2vh,58px); padding:12px 30px 12px 38px; font-family:'Manrope',sans-serif; font-size:clamp(14px,1.15vw,18px); font-weight:600; letter-spacing:.015em; white-space:nowrap; color:#3d0918; background:#f6efe7; border:1px solid rgba(255,248,240,.9); box-shadow:0 14px 36px rgba(8,0,4,.62),0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.94); }
-.final-field .about-panel .learn-button>div:last-child { left:18px; top:calc(50% - 4px); }
-.final-field .about-panel .learn-button:hover>div:last-child,.final-field .about-panel .learn-button:focus-visible>div:last-child { left:0; top:0; }
+.final-field .about-panel .learn-button { pointer-events:auto; width:auto; min-width:clamp(264px,23vw,376px); min-height:clamp(50px,6.2vh,58px); padding:12px 30px 12px 38px; font-family:'Manrope',sans-serif; font-size:clamp(14px,1.15vw,18px); font-weight:600; letter-spacing:.015em; white-space:nowrap; color:#fff5e8; background:#8c092c; border:1px solid rgba(255,245,232,.32); box-shadow:0 14px 36px rgba(8,0,4,.62),0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22); }
+.final-field .about-panel .learn-button>div:nth-child(2) { color:#3d0918; }
+.final-field .about-panel .learn-button>div:last-child { left:18px; top:calc(50% - 4px); background:#f6efe7; }
+.final-field .about-panel .learn-button:hover>div:last-child,.final-field .about-panel .learn-button:focus-visible>div:last-child { left:0; top:0; background:#f6efe7; }
 @media(max-width:700px) {
   .final-field .about-panel { position:relative; left:auto; right:auto; bottom:auto; width:100%; grid-column:1/-1; margin-top:4px; }
   .final-field .about-panel .learn-button { width:100%; max-width:320px; min-width:0; min-height:48px; padding:10px 20px 10px 28px; font-size:13.5px; }

@@ -199,8 +199,8 @@ export function createGuitar(renderer: THREE.WebGLRenderer, onFrontLoaded?: () =
   const rearMaterial = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-back-4k.webp'), roughness: .66, clearcoat: .3, clearcoatRoughness: .4, side: THREE.DoubleSide }));
   // The profile photo on the rim and the sides of neck and headstock.
   const sideMaterial = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-side-4k.webp'), roughness: .6, clearcoat: .4, clearcoatRoughness: .35 }));
-  // The face of the neck: headstock and fretboard, one photo.
-  const neckFace = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-neck.webp'), roughness: .62, clearcoat: .2, clearcoatRoughness: .45 }));
+  // The face of the neck: headstock and fretboard, one photo (matte so no glare blows out the frets near the body).
+  const neckFace = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-neck.webp?v=2'), roughness: 1, clearcoat: 0, specularIntensity: 0, envMapIntensity: 0 }));
   const rim = own(new THREE.MeshPhysicalMaterial({ color: 0x1c0a0b, roughness: .42, clearcoat: 1, clearcoatRoughness: .18, side: THREE.DoubleSide }));
   // The rim is old, worn lacquer, nearly matt: a glossy coat mirrors the
   // window as a band running round the rounded edge, and the body looks

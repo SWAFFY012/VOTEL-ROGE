@@ -239,13 +239,13 @@ export default function ReleasePage() {
     // Camera: straight ahead, from the room's centre line. It moves in toward
     // the guitar (no closer than `nearest`) and, closer in, up and down along
     // it to the point under the cursor; never sideways or past the room.
-    const nearest = 4.5, tanHalf = Math.tan(THREE.MathUtils.degToRad(17));
+    const nearest = 1.65, tanHalf = Math.tan(THREE.MathUtils.degToRad(17));
     const cam = { y: 0, d: home.z }, goal = { y: 0, d: home.z };
     // A slight sway with the mouse, so the room shows its depth.
     const sway = { x: 0, y: 0 }, swayGoal = { x: 0, y: 0 };
     const clampGoal = () => {
       const room = 1 - (goal.d - nearest) / (home.z - nearest);
-      goal.y = THREE.MathUtils.clamp(goal.y, (baseY - 2.6 * scale) * room, (baseY + 2.8 * scale) * room);
+      goal.y = THREE.MathUtils.clamp(goal.y, (baseY - 2.9 * scale) * room, (baseY + 3.0 * scale) * room);
     };
     const zoomAt = (_nx: number, ny: number, factor: number) => {
       const py = goal.y + ny * tanHalf * goal.d;
@@ -264,10 +264,12 @@ export default function ReleasePage() {
       // bottom (keycaps, hint, navigation), whose height depends on the width.
       // The guitar is the subject here: it fills all the height the controls
       // leave free (up to 90% of the screen), and most of a narrow screen's width.
-      const reserved = w <= 700 ? 196 : w <= 1100 ? 216 : 172, top = h * .03;
+      const reserved = w <= 700 ? 84 : 68, top = h * .03;
       const room = Math.max(h * .5, h - reserved - top);
-      scale = Math.min(.9 * visibleHeight / 6.83, room / h * visibleHeight / 6.83, .86 * visibleHeight * camera.aspect / 2.21);
-      baseY = (.5 - (top + room / 2) / h) * visibleHeight;
+      scale = Math.min(.88 * visibleHeight / 6.83, room / h * visibleHeight / 6.83, .86 * visibleHeight * camera.aspect / 2.21);
+      // Rest the guitar low on the carpet, just above the bottom hint.
+      const bottomEdge = (.5 - (h - reserved) / h) * visibleHeight;
+      baseY = bottomEdge + 3.415 * scale;
       floorY = baseY - 3.45 * scale;
       // The photo covers the screen from home, its bottom on the screen's
       // bottom edge (so the carpet stays in view), 35% larger than the screen:
@@ -442,25 +444,22 @@ export default function ReleasePage() {
       }
       if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
     };
-    // Wheel and two-finger scroll move along the guitar, up and down, at the
-    // distance the camera is at; a pinch (ctrl + wheel, as trackpads send it)
-    // zooms. From the full view, where there is nowhere to move, scrolling up
-    // dives in to the spot under the cursor, like a double click.
+    // Mouse wheel & pinch both zoom smoothly in AND out around the cursor;
+    // in string close-up, scrolling out returns to the full guitar.
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
       if (view.zoom > 0) { if (event.deltaY > 0) leaveStrings(); return; }
       const p = toNdc(event.clientX, event.clientY);
       const delta = THREE.MathUtils.clamp(event.deltaY * (event.deltaMode === 1 ? 16 : 1), -120, 120);
-      if (event.ctrlKey) zoomAt(p.x, p.y, Math.exp(delta * .01));
-      else if (goal.d > home.z - .05) { if (delta < 0) zoomAt(p.x, p.y, .38); }
-      else { goal.y -= delta * 2 * tanHalf * goal.d / container.clientHeight; clampGoal(); }
+      const speed = event.ctrlKey ? .008 : .0032;
+      zoomAt(p.x, p.y, Math.exp(delta * speed));
       report();
     };
     // Double click / double tap: step closer to exactly that spot.
     const dive = (event: MouseEvent) => {
       if (view.zoom > 0) return;
       const p = toNdc(event.clientX, event.clientY);
-      zoomAt(p.x, p.y, goal.d > 4 ? .38 : .6); report();
+      zoomAt(p.x, p.y, goal.d > 4.5 ? .42 : .55); report();
     };
     container.addEventListener('pointerdown', down);
     container.addEventListener('pointermove', move);
@@ -574,14 +573,14 @@ export default function ReleasePage() {
 
   const zoomed = zoom.free || zoom.strings;
   return <main className="release">
-    <div className={`release-stage${zoom.strings ? ' is-zoomed' : ''}`} ref={host} role="img" aria-label="Гитара Егора Летова. Потяните, чтобы повернуть; двойной клик или щипок приближают, колесо ведёт вверх и вниз; нажмите на гриф, чтобы открыть струны."/>
+    <div className={`release-stage${zoom.strings ? ' is-zoomed' : ''}`} ref={host} role="img" aria-label="Гитара Егора Летова. Потяните, чтобы повернуть; колесо мыши приближает и отдаляет; нажмите на гриф, чтобы сыграть на струнах."/>
     <div className="page-nav" role="group" aria-label="Навигация">
       <button onClick={() => { clickSound(); travel('#/final'); }}><ArrowLeft size={18}/><span>Назад</span></button>
       <button onClick={() => { clickSound(); restart(180); }}><RotateCcw size={17}/><span>В начало</span></button>
     </div>
-    <p className="release-hint" aria-live="polite">{zoom.strings ? 'Зацепите струну и отпустите' : (touch ? 'Проведите — повернуть · щипок — приблизить · клавиши — сыграть' : 'Потяните — повернуть · двойной клик или щипок — приблизить · колесо — вверх-вниз · Q–Y — сыграть')}</p>
-    <div className="string-keys" role="group" aria-label="Струны гитары: клавиши Q, W, E, R, T, Y — от толстой к тонкой">
-      {keyLabels.map((label, index) => <button key={label} className={litKey === index ? 'is-lit' : ''} aria-label={`Струна ${6 - index}, клавиша ${label}`}
+    <p className="release-hint" aria-live="polite">{zoom.strings ? (touch ? 'Зацепите струну или нажмите клавиши выше' : 'Зацепите струну или сыграйте клавишами Q–Y') : (touch ? 'Нажмите на гриф, чтобы сыграть на струнах' : 'Попробуйте сыграть сами — клавиши Q–Y')}</p>
+    <div className={`string-keys${zoom.strings ? ' is-shown' : ''}`} role="group" aria-hidden={!zoom.strings} aria-label="Струны гитары: клавиши Q, W, E, R, T, Y — от толстой к тонкой">
+      {keyLabels.map((label, index) => <button key={label} tabIndex={zoom.strings ? 0 : -1} className={litKey === index ? 'is-lit' : ''} aria-label={`Струна ${6 - index}, клавиша ${label}`}
         onPointerDown={(event) => { event.preventDefault(); controls.current.pluck(index); }}
         onClick={(event) => { if (event.detail === 0) controls.current.pluck(index); }}>
         <span>{label}</span><i style={{ height: `${3.4 - index * .42}px` }}/>
@@ -591,7 +590,7 @@ export default function ReleasePage() {
       <button aria-label="Приблизить" onClick={() => { clickSound(); controls.current.zoomBy(.6); }}><Plus size={18}/></button>
       <button aria-label="Отдалить" onClick={() => { clickSound(); controls.current.zoomBy(1.6); }}><Minus size={18}/></button>
     </div>
-    {zoomed && <button className="release-zoom-out" onClick={() => { clickSound(); controls.current.zoomOut(); }}><ZoomOut size={18}/><span>{zoom.strings ? 'К гитаре' : 'Отдалить'}</span></button>}
+    <button className={`release-zoom-out${zoomed ? ' is-shown' : ''}`} tabIndex={zoomed ? 0 : -1} aria-hidden={!zoomed} onClick={() => { clickSound(); controls.current.zoomOut(); }}><ZoomOut size={18}/><span>{zoom.strings ? 'К гитаре' : 'Отдалить'}</span></button>
     {/* Facts drift in from their own corner, word by word out of a blur
         (SoftBlurIn), and blur away faster than they came. */}
     <MotionConfig reducedMotion="user"><div role="status" aria-live="polite">

@@ -72,8 +72,8 @@ export default function GuitarScene({ motion }: { motion: React.RefObject<Guitar
     guitar.visible = false;
     scene.add(guitar);
 
-    scene.add(new THREE.HemisphereLight(0xfff3dc, 0x29121c, 2.5));
-    const key = new THREE.DirectionalLight(0xffecd2, 3.5);
+    scene.add(new THREE.HemisphereLight(0xfff3dc, 0x29121c, 2.0));
+    const key = new THREE.DirectionalLight(0xffecd2, 2.2);
     key.position.set(-4, 5, 7); scene.add(key);
     const rim = new THREE.DirectionalLight(0xffffff, 3);
     rim.position.set(4, 2, -5); scene.add(rim);
