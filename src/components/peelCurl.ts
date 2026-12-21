@@ -23,7 +23,7 @@ uniform vec2 uRes, uDir;
 uniform float uCrease, uRadius;
 varying vec2 vUv;
 const float PI = 3.14159265;
-const vec3 PAPER = vec3(.878, .875, .863);
+const vec3 PAPER = vec3(.886, .876, .858);
 
 // Same placement as the peel layers' CSS: object-fit:cover,
 // object-position:50% 48%, transform:translateY(2vh) scale(1.17).
@@ -35,21 +35,20 @@ vec2 imageUv(vec2 px){
   vec2 image = (1. - visible) * vec2(.5, .48) + element * visible;
   return vec2(image.x, 1. - image.y);
 }
-float onSheet(vec2 px){ return step(0., px.x) * step(0., px.y) * step(px.x, uRes.x) * step(px.y, uRes.y); }
+float borderDist(vec2 px){
+  return min(min(px.x, uRes.x - px.x), min(px.y, uRes.y - px.y));
+}
+float onSheet(vec2 px){ return clamp(borderDist(px) + .5, 0., 1.); }
 // Paper is wherever the flower print is: the face opening is a real hole.
 float paper(vec2 px){ return onSheet(px) * texture2D(tFlowers, imageUv(px)).a; }
+float softPaper(vec2 px, float s){
+  return smoothstep(-s, s, borderDist(px)) * texture2D(tFlowers, imageUv(px)).a;
+}
 // Point of the flat sheet that lies s past the crease, on the line through px.
 vec2 source(vec2 px, float u, float s){ return px + (u - s) * uDir; }
-
-// How much lifted paper (cylinder or flap) covers px: casts the shadow.
-float lifted(vec2 px){
-  float u = uCrease - dot(px, uDir), r = uRadius;
-  if (u <= 0.) return paper(source(px, u, PI * r - u));
-  if (u < r) {
-    float a = asin(u / r);
-    return max(paper(source(px, u, r * (PI - a))), paper(source(px, u, r * a)));
-  }
-  return 0.;
+float flapSample(vec2 q, float s){
+  float uq = uCrease - dot(q, uDir);
+  return softPaper(source(q, uq, PI * uRadius - uq), s);
 }
 
 void main(){
@@ -62,34 +61,54 @@ void main(){
   if (u < 0.) {
     vec4 film = texture2D(tFilm, uv), flowers = texture2D(tFlowers, uv);
     color = mix(mix(color, film.rgb, film.a), flowers.rgb, flowers.a);
-  }
-  // Shadow of the lifted paper, falling down-right from a light at the top left.
-  // The curl stands 2r above the sheet, so the shadow reaches further as it grows.
-  vec2 offset = vec2(.35, .55) * (6. + r * .5);
-  float shade = .55 * lifted(px - offset) + .25 * lifted(px - offset * 2.);
-  // Soft shadow on the uncovered photo right beside the roll.
-  if (u >= r) shade = max(shade, .42 * (1. - smoothstep(r, r * 2.2 + 16., u)));
-  color *= 1. - min(shade, .62);
 
-  if (u >= 0. && u < r) {
-    float a = asin(u / r);
-    // Underside of the roll: the flower print, turning away from the light.
-    vec2 low = source(px, u, r * a);
-    float lowPaper = paper(low);
-    vec3 print = texture2D(tFlowers, imageUv(low)).rgb * (.42 + .58 * cos(a));
-    color = mix(color, print, lowPaper);
-    // Top of the roll: the paper back, brightest where it faces the light.
-    vec2 high = source(px, u, r * (PI - a));
-    float highPaper = paper(high);
-    vec3 back = PAPER * (.6 + .4 * cos(a)) + vec3(.1) * pow(max(0., cos(a - .75)), 40.);
-    color = mix(color, back, highPaper);
-  } else if (u < 0.) {
-    // The flap lying back over the sheet: plain paper with the face cut out.
+    // Soft matte contact shadow directly under the folded-back flap.
+    // Offset and blur radius vanish at u = 0 so no seam or diagonal line can form.
+    vec2 flapOff = vec2(.25, .42) * min(-u * .35, 3. + r * .22);
+    float spread = min(-u * .4, 3.5 + r * .24);
+    float soft = max(.5, spread * .6);
+    vec2 base = px - flapOff;
+    float flapShadow = (
+      .20 * flapSample(base, soft) +
+      .12 * (
+        flapSample(base + vec2(.43, .16) * spread, soft) +
+        flapSample(base + vec2(-.16, .43) * spread, soft) +
+        flapSample(base + vec2(-.43, -.16) * spread, soft) +
+        flapSample(base + vec2(.16, -.43) * spread, soft)
+      ) +
+      .08 * (
+        flapSample(base + vec2(.39, .83) * spread, soft) +
+        flapSample(base + vec2(-.83, .39) * spread, soft) +
+        flapSample(base + vec2(-.39, -.83) * spread, soft) +
+        flapSample(base + vec2(.83, -.39) * spread, soft)
+      )
+    ) * smoothstep(0., 3., -u);
+    color *= 1. - .23 * flapShadow;
+
+    // The flap lying back over the sheet: matte wallpaper backing with the face cut out.
+    // Matches PAPER * .98 at u -> 0- (fold = 1) so there is zero seam with the roll top at u -> 0+.
     vec2 flap = source(px, u, PI * r - u);
     float flapPaper = paper(flap);
-    float fold = 1. - smoothstep(0., r * 2.5 + 20., -u);
-    vec3 back = PAPER * (.97 - .1 * fold);
+    float fold = 1. - smoothstep(0., r * 2.0 + 14., -u);
+    vec3 back = PAPER * (.94 + .04 * fold);
     color = mix(color, back, flapPaper);
+  } else if (u < r) {
+    float a = asin(clamp(u / r, 0., 1.));
+    // Underside of the roll: the flower print with gentle matte shading.
+    vec2 low = source(px, u, r * a);
+    float lowPaper = paper(low);
+    vec3 print = texture2D(tFlowers, imageUv(low)).rgb * (.72 + .28 * cos(a));
+    color = mix(color, print, lowPaper);
+    // Top of the roll: calm matte wallpaper backing, zero specular gloss.
+    vec2 high = source(px, u, r * (PI - a));
+    float highPaper = paper(high);
+    vec3 back = PAPER * (.80 + .18 * cos(a));
+    color = mix(color, back, highPaper);
+  } else {
+    // Gentle ambient shadow on the uncovered photograph right next to the roll.
+    float rollPaper = softPaper(source(px, u, r * PI * .5), 6.);
+    float rollShade = .22 * (1. - smoothstep(r, r * 1.8 + 10., u)) * rollPaper;
+    color *= 1. - rollShade;
   }
   gl_FragColor = vec4(color, 1.);
 }`;
@@ -131,12 +150,12 @@ export function createPeelCurl(container: HTMLElement, state: { current: CurlSta
     frame = requestAnimationFrame(draw);
     const { shown, direction, active } = state.current;
     if (pending || document.hidden || !active) { dirty = true; return; }
-    // A tight curl at the corner that opens up as the pull grows.
-    const radius = Math.max(22, Math.min(width, height) * (.035 + .045 * Math.min(1, shown * 2.5)));
+    // A tight, neat wallpaper curl at the corner that opens gently as the pull grows.
+    const radius = Math.max(12, Math.min(width, height) * (.015 + .032 * Math.min(1, shown * 2.2)));
     const corners = [[0, 0], [width, 0], [width, height], [0, height]].map(([x, y]) => x * direction.x + y * direction.y);
     const minimum = Math.min(...corners), maximum = Math.max(...corners);
-    // At 1 the crease has passed the far corner by the curl's radius: no paper left.
-    const crease = minimum + shown * (maximum - minimum + radius + .5);
+    // At 1 the crease and roll shadow have passed the far corner: no paper or shadow left.
+    const crease = minimum + shown * (maximum - minimum + radius * 1.85 + 12.);
     const key = `${crease}:${direction.x}:${direction.y}:${radius}`;
     if (!dirty && key === last) return;
     dirty = false; last = key;

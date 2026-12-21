@@ -36,7 +36,7 @@ export default function InteractivePeelReveal({active,progress,onProgressChange,
   const n={x:direction.x*size.width,y:direction.y*size.height};
   const projections=rectangle.map(p=>dot(p,n));
   const minimum=Math.min(...projections),maximum=Math.max(...projections);
-  const shown=progress===0&&hovering&&!dragging?.045:progress;
+  const shown=progress===0&&hovering&&!dragging?.02:progress;
   // WebGL sheet that really curls; the flat-fold layers below stay as the
   // fallback until it is ready (or when WebGL is unavailable).
   const host=useRef<HTMLDivElement>(null);
@@ -53,7 +53,7 @@ export default function InteractivePeelReveal({active,progress,onProgressChange,
     if(!active||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const corner={x:-Math.SQRT1_2,y:Math.SQRT1_2},lift={value:0};
     const tease=gsap.timeline({repeat:-1,repeatDelay:2.2,delay:1.4})
-      .to(lift,{value:.075,duration:.9,ease:'sine.out'})
+      .to(lift,{value:.03,duration:.9,ease:'sine.out'})
       .to(lift,{value:0,duration:.8,ease:'sine.inOut'},'+=.35');
     const follow=()=>{if(idle.current){curl.current.shown=lift.value;curl.current.direction=corner;}};
     gsap.ticker.add(follow);
@@ -65,7 +65,7 @@ export default function InteractivePeelReveal({active,progress,onProgressChange,
   const {x:nx,y:ny}=direction;
   const reflection=`matrix(${1-2*nx*nx},${-2*nx*ny},${-2*nx*ny},${1-2*ny*ny},${2*crease*nx},${2*crease*ny})`;
   // Only the four corners catch the sheet; the middle of an edge does nothing.
-  const edge=(p:Point,w:number,h:number)=>{const reach=Math.max(70,Math.min(w,h)*.15);return Math.min(p.x,w-p.x)<reach&&Math.min(p.y,h-p.y)<reach;};
+  const edge=(p:Point,w:number,h:number)=>{const reach=Math.max(64,Math.min(w,h)*.12);return Math.min(p.x,w-p.x)<reach&&Math.min(p.y,h-p.y)<reach;};
   const local=(event:PointerEvent<HTMLDivElement>)=>{const r=event.currentTarget.getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};};
   const inward=(p:Point,w:number,h:number)=>{
     const x=p.x<w*.5?1:-1,y=p.y<h*.5?1:-1;
@@ -109,11 +109,10 @@ export default function InteractivePeelReveal({active,progress,onProgressChange,
     if(completion.current.value>=.25&&event.type!=='pointercancel')gsap.to(completion.current,{value:1,duration:1.05,ease:'power2.inOut',onUpdate:()=>onProgressChange(completion.current.value)});
     if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
   };
-  const angle=Math.atan2(ny,nx)*180/Math.PI;
   return <div className={`peel-scene${active?' is-active':''}${dragging?' is-dragging':''}${hovering?' is-edge':''}${curled?' is-curled':''}`} style={{touchAction:progress>=.995?'pan-y':'none'}}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={()=>setHovering(false)}
     aria-hidden={!active} role="slider" tabIndex={active?0:-1} aria-label="Отклеить цветочное полотно" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}
-    onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();onProgressChange(clamp(progress+(e.key==='ArrowRight'?.05:-.05)));}}}>
+    onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();onProgressChange(clamp(progress+.05));}else if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();onProgressChange(clamp(progress-.05));}else if(e.key==='Enter'||e.key===' '||e.key==='End'){e.preventDefault();onProgressChange(1);}else if(e.key==='Home'){e.preventDefault();onProgressChange(0);}}}>
     <img className="peel-photo" src="/peel/letov-aligned.webp?v=7" alt="" draggable={false}/>
     {/* The film's own face lives on the part of the sheet still stuck down, so
         it turns into the photograph exactly along the crease, under the
@@ -127,7 +126,6 @@ export default function InteractivePeelReveal({active,progress,onProgressChange,
       {/* Paper back of the sheet, with the face cut-out; no printed flowers. */}
       <div className="peel-backing-paper"/>
     </div></div>
-    {shown>0&&shown<1&&<div className="peel-crease-light" style={{left:crease*nx,top:crease*ny,transform:`rotate(${angle}deg)`}}/>}
     <div className="peel-curl" ref={host}/>
   </div>;
 }

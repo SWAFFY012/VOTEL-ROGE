@@ -173,8 +173,12 @@ function mountTuners(model: THREE.Object3D, head: THREE.Mesh, hide: THREE.Mesh[]
 export function createGuitar(renderer: THREE.WebGLRenderer, onFrontLoaded?: () => void, { lit = false } = {}): GuitarModel {
   const guitar = new THREE.Group();
   const owned: { dispose: () => void }[] = [];
-  const own = <T extends { dispose: () => void }>(item: T) => { owned.push(item); return item; };
   let disposed = false;
+  const own = <T extends { dispose: () => void }>(item: T) => {
+    if (disposed) item.dispose();
+    else owned.push(item);
+    return item;
+  };
 
   // Four photographs, the model and its tuners: the front counts as loaded once all are in.
   let pending = 6;
@@ -192,16 +196,16 @@ export function createGuitar(renderer: THREE.WebGLRenderer, onFrontLoaded?: () =
   const frontMaterial = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-front-4k.webp'), roughness: .72, clearcoat: lit ? .35 : .25, clearcoatRoughness: .3 }));
   // The arched back catches the overhead lamp head-on: a softer, older lacquer
   // keeps that from burning out to white.
-  const rearMaterial = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-back-4k.webp'), roughness: .66, clearcoat: .3, clearcoatRoughness: .4 }));
+  const rearMaterial = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-back-4k.webp'), roughness: .66, clearcoat: .3, clearcoatRoughness: .4, side: THREE.DoubleSide }));
   // The profile photo on the rim and the sides of neck and headstock.
   const sideMaterial = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-side-4k.webp'), roughness: .6, clearcoat: .4, clearcoatRoughness: .35 }));
   // The face of the neck: headstock and fretboard, one photo.
   const neckFace = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-neck.webp'), roughness: .62, clearcoat: .2, clearcoatRoughness: .45 }));
-  const rim = own(new THREE.MeshPhysicalMaterial({ color: 0x1c0a0b, roughness: .42, clearcoat: 1, clearcoatRoughness: .18 }));
+  const rim = own(new THREE.MeshPhysicalMaterial({ color: 0x1c0a0b, roughness: .42, clearcoat: 1, clearcoatRoughness: .18, side: THREE.DoubleSide }));
   // The rim is old, worn lacquer, nearly matt: a glossy coat mirrors the
   // window as a band running round the rounded edge, and the body looks
   // moulded from rubber.
-  const rimSide = own(new THREE.MeshPhysicalMaterial({ map: own(rimTexture(renderer)), roughness: .88, specularIntensity: .45, envMapIntensity: .4 }));
+  const rimSide = own(new THREE.MeshPhysicalMaterial({ map: own(rimTexture(renderer)), roughness: .88, specularIntensity: .45, envMapIntensity: .4, side: THREE.DoubleSide }));
 
   // ── Strings: tuner post → nut → saddle → tailpiece, thickest first ──
   const radii = [.0039, .0035, .0031, .0027, .0024, .0022];
@@ -313,8 +317,8 @@ export function createGuitar(renderer: THREE.WebGLRenderer, onFrontLoaded?: () =
         ? rebuildBody(original, mesh.matrixWorld, { radius: EDGE_RADIUS, rimRepeats: RIM_REPEATS })
         : smoothGeometry(original, mesh.matrixWorld, smoothLevel(triangles), { band: sideBand, round: .9 }));
       original.dispose();
-      // The block inside the hollow body, seen through the f-holes: dark.
-      if (material.name === 'Material.004') { mesh.material = own(new THREE.MeshStandardMaterial({ color: 0x0b0606, roughness: .9 })); return; }
+      // The block inside the hollow body, seen through the f-holes: dark and double-sided so macro views never leak background pixels.
+      if (material.name === 'Material.004') { mesh.material = own(new THREE.MeshStandardMaterial({ color: 0x0b0606, roughness: .9, side: THREE.DoubleSide })); return; }
       const body = material.name === 'Material.001', head = material.name === 'Material.002', neck = material.name === 'Material.005';
       if (!body && !head && !neck) return;
       // Split the textured mesh by material: 0 the model's own (dark lacquer on

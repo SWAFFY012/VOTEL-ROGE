@@ -7,7 +7,7 @@ import { letovNotes } from './letovNotes';
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button';
 import GlassCard from '@/components/ui/glass-card';
 import { darkGlass } from '@/lib/glass';
-import GuitarScene, { type GuitarMotion } from '@/components/GuitarScene';
+import GuitarScene, { GUITAR_WIPE_PROGRESS, type GuitarMotion } from '@/components/GuitarScene';
 import LoadingIntro from '@/components/LoadingIntro';
 import CursorRing from '@/components/CursorRing';
 import InteractivePeelReveal from '@/components/InteractivePeelReveal';
@@ -185,29 +185,9 @@ export default function App() {
       gsap.set(brand,{top:0,y:innerHeight*.39,scale:1,force3D:true});
       const portalWindow=root.current!.querySelector<HTMLElement>('.portal-window')!;
       const cardsWindow=root.current!.querySelector<HTMLElement>('.final-field-clip')!;
-      const portalCopy=root.current!.querySelector<HTMLElement>('.portal-copy')!;
       gsap.set('.action-panel',{autoAlpha:0,y:65,filter:'blur(14px)'});
       const finalTitle=root.current!.querySelector<HTMLElement>('.final-title')!;
       gsap.set(finalTitle,{autoAlpha:0,y:-30,filter:'blur(14px)'});
-      gsap.set('.animated-word',{yPercent:115,opacity:0});
-      let activeChapter=-2;
-      let chapterAnimation:gsap.core.Timeline|undefined;
-      // 0–1: phrases over the guitar; 3–5: inspiration phrases on the child cover.
-      const chapters=['.sculpture-intro','.sculpture-headline','.portal-copy','.inspire-0','.inspire-1','.inspire-2'];
-      const showChapter=(chapter:number)=>{
-        if(activeChapter===chapter)return;activeChapter=chapter;
-        chapterAnimation?.kill();
-        gsap.killTweensOf('.animated-word');
-        const instant=media.matches;
-        chapterAnimation=gsap.timeline()
-          .to('.animated-word',{yPercent:-115,opacity:0,duration:instant?0:.45,stagger:instant?0:.025,ease:'power2.in'})
-          .set('.sculpture-intro,.sculpture-headline,.portal-copy,.inspire-copy',{visibility:'hidden'});
-        if(chapter>=0){
-          const selector=chapters[chapter];
-          chapterAnimation.set(selector,{visibility:'visible'}).set(selector+' .animated-word',{yPercent:110,opacity:0})
-            .to(selector+' .animated-word',{yPercent:0,opacity:1,duration:instant?0:1.4,stagger:instant?0:.08,ease:'expo.out'});
-        }
-      };
       const tl=gsap.timeline({paused:true,defaults:{ease:'none'}});
       tl.to(brand,{y:()=>innerHeight*.04,scale:compactScale,duration:.12},0)
         .to('.subtitle',{scale:1.7,transformOrigin:'50% 0',duration:.12},0)
@@ -230,11 +210,8 @@ export default function App() {
       let musicAtEnd=false;
       const runFinale=(forward:boolean)=>{
         finale='playing';
-        if(forward)showChapter(-1);
-        else {cardsDelay?.kill();setDocked(false);cardsReveal.timeScale(4).reverse();panels.forEach(panel=>{panel.inert=true;});}
-        // The eye only starts once the last phrase has fully left the screen.
-        const exit=forward&&chapterAnimation?Math.max(0,chapterAnimation.duration()-chapterAnimation.time()):0;
-        eyeDelay=gsap.delayedCall(media.matches?0:forward?exit+.35:0,()=>{
+        if(!forward){cardsDelay?.kill();setDocked(false);cardsReveal.timeScale(4).reverse();panels.forEach(panel=>{panel.inert=true;});}
+        eyeDelay=gsap.delayedCall(media.matches?0:forward?.15:0,()=>{
           // The blink is the cut in the music too: the old track fades away
           // through the first blink and the misted look after it, and the new
           // one comes in with the second blink (it starts closing at 1.33 s)
@@ -267,7 +244,8 @@ export default function App() {
       // Straight to the last section: flower cover and cards, no animation.
       const jumpToFinal=()=>{
         wakeHero();changePeel(1);
-        finale='done';settleUntil=performance.now()+1200;eyeDelay?.kill();cardsDelay?.kill();showChapter(-1);
+        finale='done';settleUntil=performance.now()+1200;eyeDelay?.kill();cardsDelay?.kill();
+        motion.current.progress=1;transitionMotion.current.progress=1;
         finalCover.classList.add('is-shown');musicAtEnd=true;
         ScrollTrigger.refresh();
         window.scrollTo({top:document.documentElement.scrollHeight-innerHeight,behavior:'instant'});
@@ -289,7 +267,7 @@ export default function App() {
         const run=gsap.timeline();
         if(position.y<section)run.to(position,{y:section,duration:2.5,ease:'power1.inOut',onUpdate:scroll});
         if(peel.value<.995)run.to(peel,{value:1,duration:1.6,ease:'power2.inOut',onUpdate:()=>changePeel(peel.value)});
-        run.to(position,{y:end,duration:10,ease:'sine.inOut',onUpdate:scroll});
+        run.to(position,{y:end,duration:7.5,ease:'sine.inOut',onUpdate:scroll});
       };
       controls.current={skip:skipAll};
       if(atFinal.current)requestAnimationFrame(jumpToFinal);
@@ -297,7 +275,7 @@ export default function App() {
         raf=requestAnimationFrame(tick);
         // Right after a jump, snap the scrub straight to the scroll position.
         if(performance.now()<settleUntil)trigger.getTween()?.progress(1);
-        const p=motion.current.reduced?1:tl.progress();motion.current.progress=p;
+        const p=motion.current.reduced?1:tl.progress();
         // One numeric geometry calculation: left and right can never diverge,
         // including after fullscreen/resizing and ScrollTrigger refreshes.
         const geometry=`${p}:${innerWidth}:${innerHeight}`;
@@ -305,33 +283,25 @@ export default function App() {
           lastGeometry=geometry;
           portalWindow.style.visibility='hidden';
           cardsWindow.style.clipPath='none';
-          portalCopy.style.visibility='hidden';
         }
         const sceneActive=scrollY>innerHeight*2||peelProgressRef.current>=.995;
         root.current!.classList.toggle('in-narrative',sceneActive);
-        // The guitar/Letov story keeps its original pace (800vh of travel); the
-        // track is longer only to make room for the plates after it.
-        const story=p*1050/800;
-        const guitarP=sceneActive?gsap.utils.clamp(.205,1,.205+story*.795):0;
+        // Macro guitar wipe: neck rises over Letov's grey portrait, front deck
+        // covers 100% of the screen at GUITAR_WIPE_PROGRESS (swapping cleanly
+        // to "Сто лет одиночества"), then exits past the top with zero text.
+        const guitarP=sceneActive?gsap.utils.clamp(0,1,(p-.04)/.76):0;
         motion.current.progress=guitarP;
-        // Letov photo → child cover runs along the whole guitar flight: the first
-        // phrase gets a moment to appear (.235), then the covers start changing
-        // as the guitar comes up (.25) and finish as it leaves the top (.76).
-        transitionMotion.current.progress=gsap.utils.clamp(0,1,(guitarP-.25)/.51);
+        const wiped=sceneActive&&(motion.current.reduced||guitarP>=GUITAR_WIPE_PROGRESS);
+        transitionMotion.current.progress=wiped?1:0;
 
         if(finale==='idle'){
-          // Phrases start with the guitar's first appearance from below (.235),
-          // never while the finished sheet is still covering the scene; plates
-          // follow once the child cover has fully arrived (p ≈ .52). After the
-          // third one the screen is empty for a short stretch of scroll.
-          showChapter(!sceneActive?-1:guitarP>=.235&&guitarP<.40?0:guitarP>=.40&&guitarP<.62?1:p>=.555&&p<.67?3:p>=.67&&p<.785?4:p>=.785&&p<.90?5:-1);
-          if(sceneActive&&p>=.93)runFinale(true);
-        }else if(finale==='done'&&performance.now()>settleUntil&&p<.87)runFinale(false);
+          if(sceneActive&&p>=.92)runFinale(true);
+        }else if(finale==='done'&&performance.now()>settleUntil&&p<.86)runFinale(false);
         // Music: MIZERY under the film and the flower sheet; «Летов 88» from
-        // the first pull of the sheet; «Сто лет одиночества» once the child
-        // cover has mostly arrived; MIZERY again when the eye opens on the
-        // flower cover at the end, changing with the blink (runFinale).
-        setScene(musicAtEnd?'misery':transitionMotion.current.progress>=.45?'solitude':peelProgressRef.current>.01||sceneActive?'letov':'misery');
+        // the first pull of the sheet; «Сто лет одиночества» as soon as the
+        // guitar front-deck wipe swaps to the child cover; MIZERY again when
+        // the eye opens on the flower cover at the end.
+        setScene(musicAtEnd?'misery':wiped?'solitude':peelProgressRef.current>.01||sceneActive?'letov':'misery');
         if(fastForward&&finale==='done'&&cardsReveal.progress()===1){fastForward=false;gsap.globalTimeline.timeScale(1);}
         if(motion.current.reduced)tl.progress(1);
       };tick();
@@ -360,18 +330,12 @@ export default function App() {
       <div className="final-cover" aria-hidden="true"><img src="/peel/cover-flowers.jpg" alt=""/></div>
       <InteractivePeelReveal active={peelVisible} progress={peelProgress} onProgressChange={changePeel} onSideChange={changePeelSide}/>
       <div className="portal-window" aria-hidden="true"><img src="/cover.jpg" alt=""/><video ref={portalVideo} src="/intro.mp4" muted playsInline preload="auto"/></div>
-      <div className="portal-copy" aria-hidden="true"><h2><span className="reveal-line"><span><b className="word-mask"><i className="animated-word">где</i></b> <b className="word-mask"><span className="animated-word">ПАМЯТЬ</span></b></span></span><span className="reveal-line"><span><b className="word-mask"><i className="animated-word">становится</i></b> <b className="word-mask"><span className="animated-word">ЗВУКОМ</span></b></span></span></h2></div>
       <div className="brand-lockup"><h1 className="wordmark"><span className="hero-mask"><span aria-label="VOTEL-ROGE">{'VOTEL-ROGE'.split('').map((letter,index)=><span key={index} className="hero-glyph" aria-hidden="true" style={{filter:'url(#glyph-'+index+')'}}>{letter}</span>)}</span></span></h1><p className="subtitle"><span className="hero-mask"><i className="hero-word">Павел Лугинин</i></span></p></div>
-      <div className="sculpture-intro" aria-hidden="true"><h2><span className="reveal-line"><span><b className="word-mask"><span className="animated-word">ПАМЯТЬ</span></b> <b className="word-mask"><span className="animated-word">ХРАНИТ</span></b></span></span><span className="reveal-line"><span><b className="word-mask"><i className="animated-word">не только</i></b> <b className="word-mask"><span className="animated-word">ЗВУК</span></b></span></span></h2></div>
-      <div className="sculpture-headline" aria-hidden="true"><h2><span className="reveal-line"><span><b className="word-mask"><span className="animated-word">ДОСТОИН</span></b> <b className="word-mask"><span className="animated-word">ЖИТЬ</span></b></span></span><span className="reveal-line"><span><b className="word-mask"><i className="animated-word">вечно.</i></b></span></span></h2></div>
-      <div className="inspire-copy inspire-0 inspire-left" aria-hidden="true"><h2><span className="reveal-line"><span><b className="word-mask"><span className="animated-word">ВДОХНОВЕНИЕ</span></b></span></span><span className="reveal-line"><span><b className="word-mask"><i className="animated-word">не приходит</i></b> <b className="word-mask"><i className="animated-word">из тишины</i></b></span></span></h2></div>
-      <div className="inspire-copy inspire-1 inspire-right" aria-hidden="true"><h2><span className="reveal-line"><span><b className="word-mask"><span className="animated-word">ЧУЖОЙ</span></b> <b className="word-mask"><span className="animated-word">АККОРД</span></b></span></span><span className="reveal-line"><span><b className="word-mask"><i className="animated-word">становится</i></b> <b className="word-mask"><i className="animated-word">своим</i></b></span></span></h2></div>
-      <div className="inspire-copy inspire-2 inspire-left" aria-hidden="true"><h2><span className="reveal-line"><span><b className="word-mask"><span className="animated-word">ПРОДОЛЖИТЬ</span></b> <b className="word-mask"><span className="animated-word">—</span></b></span></span><span className="reveal-line"><span><b className="word-mask"><i className="animated-word">значит</i></b> <b className="word-mask"><i className="animated-word">услышать</i></b></span></span></h2></div>
       <GuitarScene motion={motion}/>
       <div className="letov-note" ref={noteBox} role="status" aria-live="polite"><p>{note>=0?letovNotes[note]:''}</p></div>
       <div className="final-field-clip" style={{position:'absolute',inset:0,zIndex:7,pointerEvents:'none'}}><h2 className="final-title">VOTEL-ROGE</h2><div className="final-field">
         {platforms.map((p,index)=><div className={'action-panel platform-card platform-'+index} key={p.name} onPointerEnter={event=>{if(event.pointerType==='mouse')playEffect('hover');}}><GlassCard {...darkGlass} className="glass-shell" radius={20} padding={0}><a onClick={()=>playEffect('click')} href={p.url} target="_blank" rel="noreferrer" aria-label={p.name+' — открыть площадку'}><span className="platform-monogram" style={{color:p.color}} aria-hidden="true">{p.mark}</span><span>{p.name}</span><ArrowUpRight size={23}/></a></GlassCard></div>)}
-        <div className="action-panel about-panel" onPointerEnter={event=>{if(event.pointerType==='mouse')playEffect('hover');}}><GlassCard {...darkGlass} className="glass-shell" radius={20} padding={18}><section aria-label="О проекте"><span className="eyebrow">VOTEL-ROGE</span><h2>Услышать<br/><i>немного больше.</i></h2><InteractiveHoverButton text="ОЗНАКОМИТЬСЯ ЛУЧШЕ" className="learn-button" onClick={()=>{playEffect('click');travel('#/release');}}/></section></GlassCard></div>
+        <div className="action-panel about-panel" onPointerEnter={event=>{if(event.pointerType==='mouse')playEffect('hover');}}><InteractiveHoverButton text="В гости к Егору Летову" className="learn-button" onClick={()=>{playEffect('click');travel('#/release');}}/></div>
       </div></div>
 
       <EyeBlink control={blink}/>
@@ -382,7 +346,7 @@ export default function App() {
     <audio ref={hover} src="/audio/card-hover.mp3" preload="auto" hidden/>
     <audio ref={click} src="/audio/card-click.mp3" preload="auto" hidden/>
     {needsInteraction&&soundEnabled&&<div className="sound-hint" role="status">Нажмите, чтобы включить музыку</div>}
-    {loaded&&<div className="page-nav" role="group" aria-label="Навигация"><button onClick={()=>{playEffect('click');restart(180);}}><RotateCcw size={17}/><span>В начало</span></button><button onClick={()=>{playEffect('click');controls.current?.skip();}}><FastForward size={18}/><span>Пропустить анимации</span></button></div>}
+    {loaded&&<div className="page-nav" role="group" aria-label="Навигация"><button aria-label="В начало" onClick={()=>{playEffect('click');restart(180);}}><RotateCcw size={17} aria-hidden="true"/><span>В начало</span></button><button aria-label="Пропустить анимации" onClick={()=>{playEffect('click');controls.current?.skip();}}><FastForward size={18} aria-hidden="true"/><span>Пропустить анимации</span></button></div>}
     <div className="sound-toggle" data-enabled={soundEnabled} role="group" aria-label="Звук"><button aria-label="Включить звук" aria-pressed={soundEnabled} onClick={()=>setSoundEnabled(true)}><Volume2 size={19}/></button><button aria-label="Выключить звук" aria-pressed={!soundEnabled} onClick={()=>setSoundEnabled(false)}><VolumeX size={19}/></button></div>
     {!loaded&&<LoadingIntro onComplete={finishLoading}/>}
     <dialog ref={dialog} className="project-dialog" aria-label={menu?'Меню Павла Лугинина':'О проекте VOTEL-ROGE'} onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close();}}><button className="dialog-close" aria-label="Закрыть" onClick={close}><X/></button>

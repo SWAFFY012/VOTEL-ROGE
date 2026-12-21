@@ -357,13 +357,13 @@ button:focus-visible,a:focus-visible { outline:2px solid #fff5e8; outline-offset
 .peel-crease-light {display:none;}
 .scroll-track {height:1100svh;}
 @media(max-width:700px){.scroll-track {height:1100svh;}}
-/* Child cover chapter: three inspiration phrases, then the finale blink. */
-.scroll-track {height:1350svh;}
-@media(max-width:700px){.scroll-track {height:1350svh;}}
+/* Macro guitar wipe + clean child cover beat + finale blink (no text chapters). */
+.scroll-track {height:980svh;}
+@media(max-width:700px){.scroll-track {height:920svh;}}
 .final-cover { position:absolute; inset:0; z-index:1; overflow:hidden; visibility:hidden; pointer-events:none; }
 .final-cover.is-shown { visibility:visible; }
 .final-title { position:absolute; left:0; right:0; top:4.5vh; margin:0; text-align:center; font:400 clamp(54px,8.2vw,140px)/1 Louize,'Cormorant Garamond',Georgia,serif; letter-spacing:-.065em; color:#fff5e8; opacity:0; visibility:hidden;
-  text-shadow:0 2px 4px #14000899,0 6px 34px #140008b3; }
+  text-shadow:0 2px 3px rgba(0,0,0,.98),0 4px 10px rgba(8,0,3,.96),0 9px 22px rgba(12,0,5,.92),0 16px 42px rgba(10,0,4,.88),0 0 28px rgba(10,0,4,.85),0 0 72px rgba(14,0,6,.80); }
 @media(max-width:700px) { .final-title { top:12vh; font-size:15vw; } }
 /* Same crop as the hero cover: the crimson matte stays outside the screen. */
 .final-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 48%; transform:translateY(2vh) scale(1.17); }
@@ -410,7 +410,7 @@ button:focus-visible,a:focus-visible { outline:2px solid #fff5e8; outline-offset
   .release-hint { bottom:66px; white-space:normal; text-align:center; width:max-content; max-width:80vw; }
 }
 /* Dark "gorilla glass": the 21st GlassCard draws the pane; the panel is a slot. */
-.final-field .action-panel { background:none; border:0; padding:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; border-radius:20px; }
+.final-field .action-panel { background:none; border:0; padding:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; border-radius:20px; }
 .final-field .action-panel::before { display:none; }
 .glass-shell { height:100%; color:#fff5e8; }
 .final-field .platform-card a { position:relative; }
@@ -487,4 +487,16 @@ button:focus-visible,a:focus-visible { outline:2px solid #fff5e8; outline-offset
   .release-fact.is-top-left,.release-fact.is-top-right { top:8vh; }
   .release-fact.is-bottom-left,.release-fact.is-bottom-right { bottom:190px; }
   .release-fact-item .fact-text { font-size:20px; }
+}
+/* Final section CTA: standalone interactive button ("В гости к Егору Летову") without outer plate. */
+.peel-scene:focus-visible { outline:2px solid #fff5e8; outline-offset:-4px; }
+.final-field .about-panel { left:0; right:0; top:auto; bottom:8.2%; width:fit-content; margin-inline:auto; min-height:0; padding:0; display:flex; justify-content:center; align-items:center; background:none!important; border:0!important; border-radius:9999px; box-shadow:none!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; pointer-events:none; }
+.final-field .about-panel::before { display:none!important; }
+.final-field .about-panel .learn-button { pointer-events:auto; width:auto; min-width:clamp(264px,23vw,376px); min-height:clamp(50px,6.2vh,58px); padding:12px 30px 12px 38px; font-family:'Manrope',sans-serif; font-size:clamp(14px,1.15vw,18px); font-weight:600; letter-spacing:.015em; white-space:nowrap; color:#3d0918; background:#f6efe7; border:1px solid rgba(255,248,240,.9); box-shadow:0 14px 36px rgba(8,0,4,.62),0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.94); }
+.final-field .about-panel .learn-button>div:last-child { left:18px; top:calc(50% - 4px); }
+.final-field .about-panel .learn-button:hover>div:last-child,.final-field .about-panel .learn-button:focus-visible>div:last-child { left:0; top:0; }
+@media(max-width:700px) {
+  .final-field .about-panel { position:relative; left:auto; right:auto; bottom:auto; width:100%; grid-column:1/-1; margin-top:4px; }
+  .final-field .about-panel .learn-button { width:100%; max-width:320px; min-width:0; min-height:48px; padding:10px 20px 10px 28px; font-size:13.5px; }
+  .final-field .about-panel .learn-button>div:last-child { display:block; left:14px; }
 }
