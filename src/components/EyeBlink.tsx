@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import gsap from 'gsap';
 
 // First-person blink: a fullscreen dark eyelid silhouette with an almond
@@ -15,7 +15,8 @@ export type BlinkOptions = {
 // skip(): fast-forward to the end (the visitor scrolled during the blink).
 export type BlinkControl = { play: (options: BlinkOptions) => Promise<void>; skip: () => void };
 
-export default function EyeBlink({ control }: { control: React.RefObject<BlinkControl | null> }) {
+export default function EyeBlink({ control, className }: { control: React.RefObject<BlinkControl | null>; className?: string }) {
+  const maskId = `eye-blink-mask-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const svg = useRef<SVGSVGElement>(null), lid = useRef<SVGPathElement>(null), group = useRef<SVGGElement>(null);
   const rect = useRef<SVGRectElement>(null), veil = useRef<SVGRectElement>(null);
   useEffect(() => {
@@ -52,20 +53,20 @@ export default function EyeBlink({ control }: { control: React.RefObject<BlinkCo
           .to(eye, { open: 0, duration: .52, ease: 'power2.in', ...lids }, '+=.45')
           .to(from, { filter: 'blur(16px)', duration: .52, ease: 'sine.in' }, '<')
           // Fully shut: image B replaces A and is sharp as the lids open.
-          .call(() => { onClosed(); gsap.set(from, { clearProps: 'filter,scale' }); })
+          .call(() => { onClosed(); if (from.isConnected) gsap.set(from, { clearProps: 'filter,scale' }); })
           .to(eye, { open: 1, duration: .62, ease: 'power2.out', ...lids }, '+=.16');
       }),
       skip: () => { if (timeline && timeline.progress() < 1) timeline.timeScale(6); },
     };
     return () => { timeline?.kill(); control.current = null; };
   }, [control]);
-  return <svg ref={svg} className="eye-blink" aria-hidden="true">
+  return <svg ref={svg} className={className ? `eye-blink ${className}` : 'eye-blink'} aria-hidden="true">
     <defs>
-      <mask id="eye-blink-mask" maskUnits="userSpaceOnUse">
+      <mask id={maskId} maskUnits="userSpaceOnUse">
         <rect ref={rect} fill="#fff"/>
         <g ref={group}><path ref={lid} fill="#000"/></g>
       </mask>
     </defs>
-    <rect ref={veil} fill="#050304" mask="url(#eye-blink-mask)"/>
+    <rect ref={veil} fill="#050304" mask={`url(#${maskId})`}/>
   </svg>;
 }

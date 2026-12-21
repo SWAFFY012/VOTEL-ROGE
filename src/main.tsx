@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import ReleasePage from './ReleasePage';
-import { startsAtFinal, viewFromHash } from './lib/navigation';
+import EyeBlink, { type BlinkControl } from './components/EyeBlink';
+import { registerRouteTravel, startsAtFinal, viewFromHash } from './lib/navigation';
 import './style.css';
 history.scrollRestoration='manual';
 // #/final opens the landing page at its last section; everything else starts at the top.
@@ -11,20 +13,33 @@ window.addEventListener('pageshow',()=>{if(!startsAtFinal())window.scrollTo({top
 
 function Root(){
   const [view,setView]=useState(viewFromHash);
+  const blink=useRef<BlinkControl|null>(null);
+  const travelling=useRef(false);
   useEffect(()=>{
     const change=()=>setView(viewFromHash());
     addEventListener('hashchange',change);
     return()=>removeEventListener('hashchange',change);
   },[]);
-  // The veil covered the old view; lift it once the new one is on screen.
-  useLayoutEffect(()=>{
-    const veil=document.querySelector<HTMLElement>('.route-veil');
-    if(!veil?.classList.contains('is-covering'))return;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>veil.classList.remove('is-covering')));
-  },[view]);
+  useEffect(()=>{
+    registerRouteTravel((hash)=>{
+      if(travelling.current)return;
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const from=document.querySelector<HTMLElement>('.release')??document.querySelector<HTMLElement>('.stage');
+      const eye=blink.current;
+      const swap=()=>{
+        location.hash=hash;
+        flushSync(()=>setView(viewFromHash()));
+      };
+      if(!eye||!from||reduced){swap();return;}
+      travelling.current=true;
+      window.dispatchEvent(new Event('route-leave'));
+      eye.play({from,onClosed:swap,reduced:false}).finally(()=>{travelling.current=false;});
+    });
+    return()=>registerRouteTravel(null);
+  },[]);
   return <>
     {view==='release'?<ReleasePage/>:<App/>}
-    <div className="route-veil" aria-hidden="true"/>
+    <EyeBlink control={blink} className="route-blink"/>
   </>;
 }
 createRoot(document.getElementById('root')!).render(<Root />);

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { ArrowLeft, Minus, Plus, RotateCcw, ZoomOut } from 'lucide-react';
+import { ArrowLeft, Minus, Plus, RotateCcw, Volume2, VolumeX, ZoomOut } from 'lucide-react';
 import { createGuitar } from '@/lib/guitarModel';
 import { clickSound, restart, soundPreference, travel } from '@/lib/navigation';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import SoftBlurIn from '@/components/ui/soft-blur-in';
 import { createStringSounds } from '@/lib/stringSounds';
-import { createRoomAmbience } from '@/lib/roomAmbience';
+import { createRoomAmbience, type RoomAmbience } from '@/lib/roomAmbience';
 
 // Physical key positions (layout-independent): thickest string on Q.
 const stringKeys = ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY'];
@@ -120,6 +120,8 @@ export default function ReleasePage() {
   const [shownFacts, setShownFacts] = useState<Fact[]>([]);
   const controls = useRef<Controls>({ zoomOut: () => {}, zoomBy: () => {}, pluck: () => {} });
   const [litKey, setLitKey] = useState(-1);
+  const [soundEnabled, setSoundEnabled] = useState(() => soundPreference.enabled);
+  const ambience = useRef<RoomAmbience | null>(null);
   // Touch screens have no wheel or Q–Y keys: say pinch and the keycaps instead.
   const [touch] = useState(() => matchMedia('(pointer: coarse)').matches);
 
@@ -129,7 +131,16 @@ export default function ReleasePage() {
     return () => { root.style.overflow = previous; };
   }, []);
   // Birds outside the window, a broadcast behind the right wall.
-  useEffect(() => createRoomAmbience(() => soundPreference.enabled).dispose, []);
+  useEffect(() => {
+    const room = createRoomAmbience(() => soundPreference.enabled);
+    ambience.current = room;
+    return () => { room.dispose(); ambience.current = null; };
+  }, []);
+  const toggleSound = (next: boolean) => {
+    soundPreference.enabled = next;
+    setSoundEnabled(next);
+    ambience.current?.setEnabled(next);
+  };
 
   useEffect(() => {
     const container = host.current!;
@@ -578,7 +589,7 @@ export default function ReleasePage() {
       <button onClick={() => { clickSound(); travel('#/final'); }}><ArrowLeft size={18}/><span>Назад</span></button>
       <button onClick={() => { clickSound(); restart(180); }}><RotateCcw size={17}/><span>В начало</span></button>
     </div>
-    <p className="release-hint" aria-live="polite">{zoom.strings ? (touch ? 'Зацепите струну или нажмите клавиши выше' : 'Зацепите струну или сыграйте клавишами Q–Y') : (touch ? 'Нажмите на гриф, чтобы сыграть на струнах' : 'Попробуйте сыграть сами — клавиши Q–Y')}</p>
+    <p className="release-hint" aria-live="polite">{zoom.strings ? (touch ? 'Зацепите струну или нажмите клавиши выше' : 'Зацепите струну или сыграйте клавишами Q W E R T Y') : (touch ? 'Нажмите на гриф, чтобы сыграть на струнах' : 'Попробуйте сыграть сами — клавиши Q W E R T Y')}</p>
     <div className={`string-keys${zoom.strings ? ' is-shown' : ''}`} role="group" aria-hidden={!zoom.strings} aria-label="Струны гитары: клавиши Q, W, E, R, T, Y — от толстой к тонкой">
       {keyLabels.map((label, index) => <button key={label} tabIndex={zoom.strings ? 0 : -1} className={litKey === index ? 'is-lit' : ''} aria-label={`Струна ${6 - index}, клавиша ${label}`}
         onPointerDown={(event) => { event.preventDefault(); controls.current.pluck(index); }}
@@ -590,6 +601,7 @@ export default function ReleasePage() {
       <button aria-label="Приблизить" onClick={() => { clickSound(); controls.current.zoomBy(.6); }}><Plus size={18}/></button>
       <button aria-label="Отдалить" onClick={() => { clickSound(); controls.current.zoomBy(1.6); }}><Minus size={18}/></button>
     </div>
+    <div className="sound-toggle" data-enabled={soundEnabled} role="group" aria-label="Звук"><button aria-label="Включить звук" aria-pressed={soundEnabled} onClick={() => toggleSound(true)}><Volume2 size={19}/></button><button aria-label="Выключить звук" aria-pressed={!soundEnabled} onClick={() => toggleSound(false)}><VolumeX size={19}/></button></div>
     <button className={`release-zoom-out${zoomed ? ' is-shown' : ''}`} tabIndex={zoomed ? 0 : -1} aria-hidden={!zoomed} onClick={() => { clickSound(); controls.current.zoomOut(); }}><ZoomOut size={18}/><span>{zoom.strings ? 'К гитаре' : 'Отдалить'}</span></button>
     {/* Facts drift in from their own corner, word by word out of a blur
         (SoftBlurIn), and blur away faster than they came. */}

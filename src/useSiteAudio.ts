@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { createMusicMix, type Fade, type MusicMix, type Scene } from '@/lib/musicMix';
+import { soundPreference } from '@/lib/navigation';
 
 export function useSiteAudio() {
   const music = useRef<MusicMix | null>(null);
@@ -9,9 +10,9 @@ export function useSiteAudio() {
   const click = useRef<HTMLAudioElement>(null);
   const guitar = useRef<HTMLAudioElement>(null);
   const toggle = useRef<HTMLAudioElement>(null);
-  const enabled = useRef(true);
+  const enabled = useRef(soundPreference.enabled);
   const request = useRef(0);
-  const [soundEnabled, setEnabled] = useState(true);
+  const [soundEnabled, setEnabled] = useState(() => soundPreference.enabled);
   const [needsInteraction, setNeedsInteraction] = useState(false);
 
   const startMusic = useCallback((version: number) => {
@@ -86,12 +87,15 @@ export function useSiteAudio() {
       if ((event.target as Element | null)?.closest?.('[aria-label="Выключить звук"]')) return;
       startMusic(request.current);
     };
+    const leave = () => { mix?.fadeOut(1.5); };
+    window.addEventListener('route-leave', leave);
     document.addEventListener('pointerdown', resume, true);
     document.addEventListener('keydown', resume, true);
     document.addEventListener('touchend', resume, true);
     document.addEventListener('wheel', resume, { passive: true });
     return () => {
       ++request.current;
+      window.removeEventListener('route-leave', leave);
       document.removeEventListener('pointerdown', resume, true);
       document.removeEventListener('keydown', resume, true);
       document.removeEventListener('touchend', resume, true);

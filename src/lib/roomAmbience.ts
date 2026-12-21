@@ -3,7 +3,7 @@
 // wall. Both files are pre-processed (see public/audio/SOURCES.md): muffled,
 // in their own reverb, the broadcast already placed on the right. Here they
 // only loop and fade in and out together.
-export type RoomAmbience = { dispose: () => void };
+export type RoomAmbience = { setEnabled: (enabled: boolean) => void; dispose: () => void };
 
 // Overall level of the room against the guitar strings (master .85).
 const LEVEL = .7;
@@ -41,15 +41,32 @@ export function createRoomAmbience(isEnabled: () => boolean): RoomAmbience {
   };
   // Coming from the landing page the click already allowed sound; opened
   // directly, the room starts with the first gesture.
+  const leave = () => {
+    if (!disposed && context.state === 'running') master.gain.setTargetAtTime(0, context.currentTime, .45);
+  };
   const gestures = ['pointerdown', 'keydown', 'touchend'] as const;
   gestures.forEach((type) => addEventListener(type, start, { passive: true }));
+  window.addEventListener('route-leave', leave);
   context.addEventListener('statechange', start);
   start();
 
+  const setEnabled = (enabled: boolean) => {
+    if (disposed) return;
+    if (enabled) {
+      if (!started) { start(); return; }
+      void context.resume();
+      master.gain.setTargetAtTime(LEVEL, context.currentTime, .45);
+    } else if (context.state === 'running') {
+      master.gain.setTargetAtTime(0, context.currentTime, .3);
+    }
+  };
+
   return {
+    setEnabled,
     dispose: () => {
       disposed = true;
       gestures.forEach((type) => removeEventListener(type, start));
+      window.removeEventListener('route-leave', leave);
       tv.pause();
       void context.close();
     },

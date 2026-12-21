@@ -6,12 +6,18 @@ export type View = 'main' | 'release';
 export const viewFromHash = (): View => (location.hash.startsWith('#/release') ? 'release' : 'main');
 export const startsAtFinal = () => location.hash === '#/final';
 
-// Dark veil over the page while the view changes ("moving to another page").
+let routeTravel: ((hash: string) => void) | null = null;
+export function registerRouteTravel(handler: ((hash: string) => void) | null) {
+  routeTravel = handler;
+}
+
+// First-person eye-blink transition between the final section and Letov's room.
 export function travel(hash: string) {
-  const veil = document.querySelector<HTMLElement>('.route-veil');
-  if (!veil || matchMedia('(prefers-reduced-motion: reduce)').matches) { location.hash = hash; return; }
-  veil.classList.add('is-covering');
-  setTimeout(() => { location.hash = hash; }, 520);
+  if (routeTravel) {
+    routeTravel(hash);
+    return;
+  }
+  location.hash = hash;
 }
 
 // Back to the very beginning: drop the hash and reload, so the loader and the

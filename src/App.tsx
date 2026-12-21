@@ -240,6 +240,7 @@ export default function App() {
       };
       addEventListener('wheel',hurry,{passive:true});addEventListener('scroll',hurry,{passive:true});
       const flowers=new Image();flowers.src='/peel/cover-flowers.jpg';flowers.decode().catch(()=>{});
+      const roomPhoto=new Image();roomPhoto.src='/release/letov-room.webp';roomPhoto.decode().catch(()=>{});
       const wakeHero=()=>{if(heroReadyRef.current)return;video.current?.pause();heroReadyRef.current=true;setHeroReady(true);};
       // Straight to the last section: flower cover and cards, no animation.
       const jumpToFinal=()=>{
@@ -270,7 +271,7 @@ export default function App() {
         run.to(position,{y:end,duration:7.5,ease:'sine.inOut',onUpdate:scroll});
       };
       controls.current={skip:skipAll};
-      if(atFinal.current)requestAnimationFrame(jumpToFinal);
+      if(atFinal.current){jumpToFinal();requestAnimationFrame(jumpToFinal);}
       const tick=()=>{
         raf=requestAnimationFrame(tick);
         // Right after a jump, snap the scrub straight to the scroll position.

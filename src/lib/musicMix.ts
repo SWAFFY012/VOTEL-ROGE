@@ -79,18 +79,18 @@ export function createMusicMix() {
     return graph;
   };
 
-  // Sound on/off: a 4 s fade of everything, from wherever the last one got to.
-  const ramp = (target: number) => {
+  // Sound on/off: a 4 s fade of everything (or quicker on route blink).
+  const ramp = (target: number, seconds = 4) => {
     const { context, master } = build();
     void context.resume();
-    glide(master.gain, context, target * LEVEL, 4);
+    glide(master.gain, context, target * LEVEL, seconds);
   };
 
   return {
     // Plays the current scene's track; resolves once the browser allowed it.
     play: () => elements[scene].play().then(() => { build(); }),
-    fadeIn: () => ramp(1),
-    fadeOut: () => ramp(0),
+    fadeIn: (seconds = 4) => ramp(1, seconds),
+    fadeOut: (seconds = 4) => ramp(0, seconds),
     get paused() { return elements[scene].paused; },
     get scene() { return scene; },
     // fade: a quicker change can be timed to a cut on screen (the blink).
