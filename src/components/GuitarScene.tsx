@@ -62,20 +62,20 @@ export default function GuitarScene({ motion }: { motion: React.RefObject<Guitar
     const camera = new THREE.PerspectiveCamera(FOV_DEG, 1, 0.05, 60);
     camera.position.z = 3;
 
-    // Soft studio reflections so chrome pickups, frets and strings read as metal.
+    // Subtle studio reflections so chrome pickups, frets and strings read as metal without washing out the wood deck.
     const pmrem = new THREE.PMREMGenerator(renderer);
     const environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-    scene.environment = environment; scene.environmentIntensity = .45;
+    scene.environment = environment; scene.environmentIntensity = .2;
 
     const model = createGuitar(renderer, () => container.classList.add('loaded'));
     const guitar = model.group;
     guitar.visible = false;
     scene.add(guitar);
 
-    scene.add(new THREE.HemisphereLight(0xfff3dc, 0x29121c, 2.0));
-    const key = new THREE.DirectionalLight(0xffecd2, 2.2);
+    scene.add(new THREE.HemisphereLight(0xfff3dc, 0x29121c, 1.15));
+    const key = new THREE.DirectionalLight(0xffecd2, 1.4);
     key.position.set(-4, 5, 7); scene.add(key);
-    const rim = new THREE.DirectionalLight(0xffffff, 3);
+    const rim = new THREE.DirectionalLight(0xffffff, 1.8);
     rim.position.set(4, 2, -5); scene.add(rim);
 
     let needsClearRender = true;

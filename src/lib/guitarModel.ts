@@ -193,7 +193,7 @@ export function createGuitar(renderer: THREE.WebGLRenderer, onFrontLoaded?: () =
   };
   // The front photo already carries the lacquer's own highlights: a calmer,
   // satin coat on top, or the room's window turns the whole top milky.
-  const frontMaterial = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-front-4k.webp'), roughness: .72, clearcoat: lit ? .35 : .25, clearcoatRoughness: .3 }));
+  const frontMaterial = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-front-4k.webp'), roughness: lit ? .72 : .85, clearcoat: lit ? .35 : 0, clearcoatRoughness: .3, envMapIntensity: lit ? 1 : .2 }));
   // The arched back catches the overhead lamp head-on: a softer, older lacquer
   // keeps that from burning out to white.
   const rearMaterial = own(new THREE.MeshPhysicalMaterial({ map: photo('/guitar-back-4k.webp'), roughness: .66, clearcoat: .3, clearcoatRoughness: .4, side: THREE.DoubleSide }));
