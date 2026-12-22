@@ -362,7 +362,7 @@ button:focus-visible,a:focus-visible { outline:2px solid #fff5e8; outline-offset
 @media(max-width:700px){.scroll-track {height:920svh;}}
 .final-cover { position:absolute; inset:0; z-index:1; overflow:hidden; visibility:hidden; pointer-events:none; }
 .final-cover.is-shown { visibility:visible; }
-.final-title { position:absolute; left:0; right:0; top:4.5vh; margin:0; text-align:center; font:400 clamp(54px,8.2vw,140px)/1 Louize,'Cormorant Garamond',Georgia,serif; letter-spacing:-.065em; color:#fff5e8; opacity:0; visibility:hidden;
+.final-title { position:absolute; left:0; right:0; top:1.4vh; margin:0; text-align:center; font:400 clamp(54px,8.2vw,140px)/1 Louize,'Cormorant Garamond',Georgia,serif; letter-spacing:-.065em; color:#fff5e8; opacity:0; visibility:hidden;
   text-shadow:0 2px 3px rgba(0,0,0,.98),0 4px 10px rgba(8,0,3,.96),0 9px 22px rgba(12,0,5,.92),0 16px 42px rgba(10,0,4,.88),0 0 28px rgba(10,0,4,.85),0 0 72px rgba(14,0,6,.80); }
 @media(max-width:700px) { .final-title { top:12vh; font-size:15vw; } }
 /* Same crop as the hero cover: the crimson matte stays outside the screen. */
@@ -403,7 +403,8 @@ button:focus-visible,a:focus-visible { outline:2px solid #fff5e8; outline-offset
 .release-stage.is-neck { cursor:zoom-in; }
 .release-stage.is-zoomed { cursor:pointer; }
 .release-stage canvas { display:block; width:100%; height:100%; }
-.release-hint { position:absolute; left:50%; bottom:20px; transform:translateX(-50%); margin:0; padding:10px 18px; border-radius:30px; font:500 13px/1.2 'Manrope',sans-serif; color:#fff5e8d9; background:#0a070899; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); white-space:nowrap; pointer-events:none; transition:opacity .35s ease; }
+.release-hint { position:absolute; left:50%; bottom:20px; transform:translate(-50%,8px); margin:0; padding:10px 18px; border-radius:30px; font:500 13px/1.2 'Manrope',sans-serif; color:#fff5e8d9; background:#0a070899; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); white-space:nowrap; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .55s ease,transform .55s cubic-bezier(.22,1,.36,1),visibility 0s .55s; }
+.release-hint.is-shown { opacity:1; visibility:visible; transform:translate(-50%,0); transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1),visibility 0s; }
 .release-zoom-out { position:absolute; right:22px; top:20px; z-index:10; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 17px; border-radius:40px; font:500 13px/1 'Manrope',sans-serif; color:#fff5e8; cursor:pointer; opacity:0; visibility:hidden; transform:translateY(-8px); pointer-events:none; transition:opacity .55s ease,transform .55s cubic-bezier(.22,1,.36,1),visibility 0s .55s,background .2s ease; }
 .release-zoom-out.is-shown { opacity:1; visibility:visible; transform:none; pointer-events:auto; transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1),visibility 0s,background .2s ease; }
 @media(max-width:700px) {

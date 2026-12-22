@@ -589,7 +589,7 @@ export default function ReleasePage() {
       <button onClick={() => { clickSound(); travel('#/final'); }}><ArrowLeft size={18}/><span>Назад</span></button>
       <button onClick={() => { clickSound(); restart(180); }}><RotateCcw size={17}/><span>В начало</span></button>
     </div>
-    <p className="release-hint" aria-live="polite">{zoom.strings ? (touch ? 'Зацепите струну или нажмите клавиши выше' : 'Зацепите струну или сыграйте клавишами Q W E R T Y') : (touch ? 'Нажмите на гриф, чтобы сыграть на струнах' : 'Попробуйте сыграть сами — клавиши Q W E R T Y')}</p>
+    <p className={`release-hint${zoom.strings ? ' is-shown' : ''}`} aria-hidden={!zoom.strings} aria-live="polite">{touch ? 'Зацепите струну или нажмите клавиши выше' : 'Зацепите струну или сыграйте клавишами Q W E R T Y'}</p>
     <div className={`string-keys${zoom.strings ? ' is-shown' : ''}`} role="group" aria-hidden={!zoom.strings} aria-label="Струны гитары: клавиши Q, W, E, R, T, Y — от толстой к тонкой">
       {keyLabels.map((label, index) => <button key={label} tabIndex={zoom.strings ? 0 : -1} className={litKey === index ? 'is-lit' : ''} aria-label={`Струна ${6 - index}, клавиша ${label}`}
         onPointerDown={(event) => { event.preventDefault(); controls.current.pluck(index); }}
