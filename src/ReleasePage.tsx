@@ -180,12 +180,22 @@ export default function ReleasePage() {
     const windowLight = new THREE.DirectionalLight(0xeef2ff, 3); scene.add(windowLight);
     const bounce = new THREE.DirectionalLight(0xffe2c8, .42); bounce.position.set(-4, 2.5, 8); scene.add(bounce);
 
-    const model = createGuitar(renderer, undefined, { lit: true });
+    let guitarReady = false, roomReady = false;
+    const revealIfReady = () => {
+      if (guitarReady && roomReady) {
+        holder.visible = true;
+        room.visible = true;
+        dust.visible = true;
+        container.classList.add('is-ready');
+      }
+    };
+    const model = createGuitar(renderer, () => { guitarReady = true; revealIfReady(); }, { lit: true });
     const holder = new THREE.Group();
+    holder.visible = false;
     holder.add(model.group); scene.add(holder);
 
     // The room (drawn first, behind everything) and its window mask.
-    const photo = new THREE.TextureLoader().load('/release/letov-room.webp');
+    const photo = new THREE.TextureLoader().load('/release/letov-room.webp', () => { roomReady = true; revealIfReady(); });
     photo.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const roomUniforms = {
       uPhoto: { value: photo }, uHalf: { value: new THREE.Vector2(1, 1) }, uOffsetY: { value: 0 },
@@ -196,6 +206,7 @@ export default function ReleasePage() {
     for (let i = 0; i < roomUv.count; i++) roomUv.setXY(i, roomUv.getX(i) * 1.3 - .15, roomUv.getY(i) * 1.3 - .15);
     const roomMaterial = new THREE.ShaderMaterial({ uniforms: roomUniforms, vertexShader: roomVertex, fragmentShader: roomFragment, depthTest: false, depthWrite: false });
     const room = new THREE.Mesh(roomGeometry, roomMaterial);
+    room.visible = false;
     room.frustumCulled = false; room.renderOrder = -1; scene.add(room);
     const windowMaterial = new THREE.ShaderMaterial({ uniforms: roomUniforms, vertexShader: roomVertex, fragmentShader: windowFragment, depthTest: false, depthWrite: false });
     const windowScene = new THREE.Scene(), windowMesh = new THREE.Mesh(roomGeometry, windowMaterial);
@@ -227,6 +238,7 @@ export default function ReleasePage() {
     const dustTexture = new THREE.CanvasTexture(sprite);
     const dustMaterial = new THREE.PointsMaterial({ size: .04, map: dustTexture, transparent: true, depthWrite: false, opacity: .6, color: 0xfff6ea, ...lightBlend });
     const dust = new THREE.Points(dustGeometry, dustMaterial);
+    dust.visible = false;
     dust.renderOrder = 3; scene.add(dust);
 
     // The model's strings already bend (96 segments along their axis); each
@@ -556,6 +568,7 @@ export default function ReleasePage() {
         }
         bend(strings[index], amplitude, pluck.at);
       });
+      if (!guitarReady || !roomReady) return;
       // Window mask with the guitar in black, for the rays.
       renderer.setRenderTarget(mask); renderer.clear(); renderer.render(windowScene, camera);
       scene.overrideMaterial = black; room.visible = dust.visible = false;

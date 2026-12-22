@@ -398,7 +398,8 @@ button:focus-visible,a:focus-visible { outline:2px solid #fff5e8; outline-offset
 }
 /* Release page: the guitar stands in Letov's room, lit by its window. */
 .release { position:fixed; inset:0; overflow:hidden; background:#050304; color:#fff5e8; }
-.release-stage { position:absolute; inset:0; cursor:grab; touch-action:none; }
+.release-stage { position:absolute; inset:0; cursor:grab; touch-action:none; opacity:0; transition:opacity .45s ease; }
+.release-stage.is-ready { opacity:1; }
 .release-stage:active { cursor:grabbing; }
 .release-stage.is-neck { cursor:zoom-in; }
 .release-stage.is-zoomed { cursor:pointer; }
