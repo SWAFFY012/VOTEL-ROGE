@@ -1,8 +1,8 @@
 // The sound of Letov's room on the release page: birds outside the window and,
-// quieter still, a Sunday-morning broadcast (1965) playing behind the right
-// wall. Both files are pre-processed (see public/audio/SOURCES.md): muffled,
-// in their own reverb, the broadcast already placed on the right. Here they
-// only loop and fade in and out together.
+// quieter still, a long broadcast playing behind the right wall. Both files
+// are pre-processed (see public/audio/SOURCES.md): muffled, in their own
+// reverb, the broadcast already placed on the right. Here they only loop and
+// fade in and out together.
 export type RoomAmbience = { setEnabled: (enabled: boolean) => void; dispose: () => void };
 
 // Overall level of the room against the guitar strings (master .85).
@@ -19,9 +19,9 @@ export function createRoomAmbience(isEnabled: () => boolean): RoomAmbience {
 
   // The birds are a short loop: a decoded buffer loops without a gap.
   const birds = fetch('/audio/room-birds.wav').then((r) => r.arrayBuffer()).then((bytes) => context.decodeAudioData(bytes));
-  // The broadcast is two minutes long: streamed, not decoded whole.
-  const tv = new Audio('/audio/room-tv.m4a');
-  tv.loop = true; tv.preload = 'auto';
+  // The broadcast is 1h 20m long: streamed progressively, not decoded whole.
+  const tv = new Audio('/audio/room-tv.mp3');
+  tv.loop = true; tv.preload = 'metadata';
   context.createMediaElementSource(tv).connect(master);
 
   const start = () => {

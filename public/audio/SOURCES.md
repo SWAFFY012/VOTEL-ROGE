@@ -18,8 +18,8 @@ room-birds.wav ← «morning-meadow-birdsongs-looping».mp3 — birds far off,
   0.55 against 0.8 wet convolution with a 2.6 s dark noise tail. Rendered
   over three loops and cut to the middle one, so the reverb wraps and the
   25.2 s loop is seamless. −36 LUFS, 16-bit WAV (no AAC gap).
-room-tv.m4a ← «nachalo-i-konec-voskresnoi-peredachi-1965».mp3 from 0:25 — the
-  broadcast behind the right wall. Mono, 170–650 Hz band, +3 dB at 380 Hz,
-  60 % wet 0.8 s small-room convolution; right channel as is, left channel
-  low-passed 420 Hz, −9 dB, 0.7 ms later. 1.5 s fade in, 2.5 s fade out.
-  −32 LUFS, AAC 96 kbps.
+room-tv.mp3 ← https://youtu.be/uQFBgi6GhP4 (full 1h 20m recording, trimmed of
+  leading/trailing dead silence) — the broadcast behind the right wall. Mono,
+  170–650 Hz band, +3 dB at 380 Hz, 60 % wet 0.8 s small-room convolution;
+  right channel as is, left channel low-passed 420 Hz, −9 dB, 0.7 ms later.
+  1.5 s fade in, 2.5 s fade out. −32 LUFS, 22.05 kHz MP3.
